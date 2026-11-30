@@ -2,7 +2,7 @@ from datetime import datetime
 from typing import Literal
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
-RolUsuario = Literal["ADMINISTRADOR", "VENDEDOR", "ENCARGADO_INVENTARIO"]
+RolUsuario = Literal["ADMINISTRADOR", "VENDEDOR", "INVENTARIO"]
 
 
 class LoginRequest(BaseModel):

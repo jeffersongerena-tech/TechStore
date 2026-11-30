@@ -8,7 +8,7 @@ from app.models.usuario import Usuario
 USUARIOS_SEMILLA = [
     ("Administrador TechStore", "admin@techstore.com", "Admin123*", "ADMINISTRADOR"),
     ("Vendedor TechStore", "vendedor@techstore.com", "Vendedor123*", "VENDEDOR"),
-    ("Encargado Inventario", "inventario@techstore.com", "Inventario123*", "ENCARGADO_INVENTARIO"),
+    ("Encargado Inventario", "inventario@techstore.com", "Inventario123*", "INVENTARIO"),
 ]
 
 

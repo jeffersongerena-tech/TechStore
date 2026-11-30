@@ -27,7 +27,7 @@ router = APIRouter(tags=["3. Proveedores y Clientes"])
 def registrar_proveedor(
     payload: ProveedorCreate,
     db: Session = Depends(get_db),
-    actor: Usuario = Depends(require_roles("ADMINISTRADOR", "ENCARGADO_INVENTARIO")),
+    actor: Usuario = Depends(require_roles("ADMINISTRADOR", "INVENTARIO")),
 ):
     return ProveedorService(db).registrar(payload, id_usuario=actor.id_usuario)
 
@@ -41,7 +41,7 @@ def listar_proveedores(
     solo_activos: bool = Query(default=False),
     q: str | None = Query(default=None, description="Buscar por NIT o nombre"),
     db: Session = Depends(get_db),
-    _: Usuario = Depends(require_roles("ADMINISTRADOR", "ENCARGADO_INVENTARIO")),
+    _: Usuario = Depends(require_roles("ADMINISTRADOR", "INVENTARIO")),
 ):
     return ProveedorService(db).listar(solo_activos=solo_activos, q=q)
 
@@ -54,7 +54,7 @@ def listar_proveedores(
 def consultar_proveedor(
     id_proveedor: int,
     db: Session = Depends(get_db),
-    _: Usuario = Depends(require_roles("ADMINISTRADOR", "ENCARGADO_INVENTARIO")),
+    _: Usuario = Depends(require_roles("ADMINISTRADOR", "INVENTARIO")),
 ):
     return ProveedorService(db).consultar(id_proveedor)
 
@@ -68,7 +68,7 @@ def actualizar_proveedor(
     id_proveedor: int,
     payload: ProveedorUpdate,
     db: Session = Depends(get_db),
-    actor: Usuario = Depends(require_roles("ADMINISTRADOR", "ENCARGADO_INVENTARIO")),
+    actor: Usuario = Depends(require_roles("ADMINISTRADOR", "INVENTARIO")),
 ):
     return ProveedorService(db).actualizar(id_proveedor, payload, id_usuario=actor.id_usuario)
 

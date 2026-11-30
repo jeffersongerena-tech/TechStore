@@ -20,7 +20,7 @@ router = APIRouter(prefix="/compras", tags=["4. Compras"])
 def registrar_compra(
     payload: CompraCreate,
     db: Session = Depends(get_db),
-    actor: Usuario = Depends(require_roles("ADMINISTRADOR", "ENCARGADO_INVENTARIO")),
+    actor: Usuario = Depends(require_roles("ADMINISTRADOR", "INVENTARIO")),
 ):
     return CompraService(db).registrar_compra(payload, id_usuario=actor.id_usuario)
 
@@ -35,7 +35,7 @@ def listar_compras(
     fecha_desde: date | None = Query(default=None),
     fecha_hasta: date | None = Query(default=None),
     db: Session = Depends(get_db),
-    _: Usuario = Depends(require_roles("ADMINISTRADOR", "ENCARGADO_INVENTARIO")),
+    _: Usuario = Depends(require_roles("ADMINISTRADOR", "INVENTARIO")),
 ):
     return CompraService(db).listar_compras(
         id_proveedor=id_proveedor,
@@ -52,6 +52,6 @@ def listar_compras(
 def consultar_compra(
     id_compra: int,
     db: Session = Depends(get_db),
-    _: Usuario = Depends(require_roles("ADMINISTRADOR", "ENCARGADO_INVENTARIO")),
+    _: Usuario = Depends(require_roles("ADMINISTRADOR", "INVENTARIO")),
 ):
     return CompraService(db).consultar_compra(id_compra)

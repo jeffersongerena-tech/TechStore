@@ -19,7 +19,7 @@ router = APIRouter(prefix="/inventario", tags=["6. Inventario y Alertas"])
 def registrar_movimiento_inventario(
     payload: MovimientoCreate,
     db: Session = Depends(get_db),
-    actor: Usuario = Depends(require_roles("ADMINISTRADOR", "ENCARGADO_INVENTARIO")),
+    actor: Usuario = Depends(require_roles("ADMINISTRADOR", "INVENTARIO")),
 ):
     return InventarioService(db).registrar_ajuste(payload, id_usuario=actor.id_usuario)
 
@@ -33,7 +33,7 @@ def listar_movimientos_inventario(
     id_producto: int | None = Query(default=None),
     tipo: str | None = Query(default=None, description="ENTRADA o SALIDA"),
     db: Session = Depends(get_db),
-    _: Usuario = Depends(require_roles("ADMINISTRADOR", "ENCARGADO_INVENTARIO")),
+    _: Usuario = Depends(require_roles("ADMINISTRADOR", "INVENTARIO")),
 ):
     return InventarioService(db).listar_movimientos(id_producto=id_producto, tipo=tipo)
 
