@@ -1,9 +1,18 @@
 import React, { useEffect, useState } from "react";
-import { Plus, Power, ShieldCheck, UserCheck } from "lucide-react";
+import { Plus, Power, ShieldCheck, UserCheck, Users } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
 import { api, formatFecha, ROL_LABELS } from "../services/api";
 import type { RolUsuario, Usuario } from "../types/api";
+
+function iniciales(nombre: string): string {
+  return nombre
+    .split(" ")
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((s) => s[0]?.toUpperCase() || "")
+    .join("");
+}
 
 export const UsuariosPage: React.FC = () => {
   const { usuario: actual } = useAuth();
@@ -94,23 +103,48 @@ export const UsuariosPage: React.FC = () => {
 
   return (
     <div>
-      <div className="card-header">
-        <div>
-          <h1 style={{ fontSize: 21, fontWeight: 800 }}>Usuarios, Roles y Control de Acceso</h1>
-          <p style={{ color: "#475569", fontSize: 13.5 }}>
-            Gestión de perfiles validados con JWT tanto en Frontend como en Backend.
-          </p>
+      <div className="module-hero">
+        <div className="module-hero-left">
+          <div className="module-hero-icon">
+            <ShieldCheck size={26} />
+          </div>
+          <div>
+            <h1>Usuarios, Perfiles y Control de Acceso (RBAC)</h1>
+            <p>
+              Administra cuentas corporativas, contraseñas cifradas con bcrypt y asignación de roles
+              protegidos mediante validación JWT en el servidor.
+            </p>
+          </div>
         </div>
       </div>
 
-      {/* Matriz resumen de permisos Actividad 6 */}
-      <div className="alert-banner alert-info">
-        <ShieldCheck size={20} />
-        <div>
-          <strong>Matriz de Autorización Activa en Servidor:</strong>{" "}
-          <strong>ADMINISTRADOR</strong> (gestión total, reportes y auditoría) ·{" "}
-          <strong>VENDEDOR</strong> (consulta catálogo/clientes y registra ventas) ·{" "}
-          <strong>INVENTARIO</strong> (consulta catálogo/proveedores, registra compras y administra movimientos).
+      {/* Tarjetas de Segregación de Roles */}
+      <div className="grid-3" style={{ marginBottom: 22 }}>
+        <div className="card" style={{ marginBottom: 0 }}>
+          <span className="badge badge-info" style={{ marginBottom: 8 }}>ADMINISTRADOR</span>
+          <h3 style={{ fontSize: 15, fontWeight: 700, marginBottom: 5 }}>Dirección y Auditoría</h3>
+          <p style={{ fontSize: 12.8, color: "#475569" }}>
+            Gestiona usuarios, categorías, productos, proveedores y clientes; audita compras,
+            facturas de ventas (solo consulta), reportes financieros y bitácora.
+          </p>
+        </div>
+
+        <div className="card" style={{ marginBottom: 0 }}>
+          <span className="badge badge-success" style={{ marginBottom: 8 }}>VENDEDOR</span>
+          <h3 style={{ fontSize: 15, fontWeight: 700, marginBottom: 5 }}>Facturación Comercial POS</h3>
+          <p style={{ fontSize: 12.8, color: "#475569" }}>
+            Único perfil autorizado para emitir facturas de venta; consulta productos, existencias,
+            alertas de stock y directorio de clientes.
+          </p>
+        </div>
+
+        <div className="card" style={{ marginBottom: 0 }}>
+          <span className="badge badge-warning" style={{ marginBottom: 8 }}>ENCARGADO DE INVENTARIO</span>
+          <h3 style={{ fontSize: 15, fontWeight: 700, marginBottom: 5 }}>Bodega y Abastecimiento</h3>
+          <p style={{ fontSize: 12.8, color: "#475569" }}>
+            Registra compras a proveedores, consulta catálogo de productos y administra movimientos
+            manuales autorizados en el kardex.
+          </p>
         </div>
       </div>
 
@@ -118,7 +152,7 @@ export const UsuariosPage: React.FC = () => {
       <div className="card">
         <div className="card-header">
           <h2>
-            <Plus size={18} /> Registrar Nuevo Usuario
+            <Plus size={18} color="#2563eb" /> Registrar Nuevo Usuario Corporativo
           </h2>
         </div>
 
@@ -160,7 +194,7 @@ export const UsuariosPage: React.FC = () => {
               </select>
             </div>
           </div>
-          <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 14 }}>
+          <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 16 }}>
             <button type="submit" className="btn btn-primary" disabled={guardando}>
               <UserCheck size={16} />
               {guardando ? "Guardando..." : "Crear usuario"}
@@ -172,7 +206,9 @@ export const UsuariosPage: React.FC = () => {
       {/* Tabla de Usuarios */}
       <div className="card">
         <div className="card-header">
-          <h2>Usuarios Registrados ({usuarios.length})</h2>
+          <h2>
+            <Users size={18} color="#2563eb" /> Usuarios Registrados ({usuarios.length})
+          </h2>
         </div>
 
         <div className="table-wrap">
@@ -180,10 +216,10 @@ export const UsuariosPage: React.FC = () => {
             <thead>
               <tr>
                 <th>ID</th>
-                <th>Nombre</th>
-                <th>Correo</th>
+                <th>Colaborador</th>
+                <th>Correo Corporativo</th>
                 <th>Perfil Asignado</th>
-                <th>Creado en</th>
+                <th>Fecha Alta</th>
                 <th>Estado</th>
                 <th>Acciones</th>
               </tr>
@@ -191,19 +227,25 @@ export const UsuariosPage: React.FC = () => {
             <tbody>
               {usuarios.map((u) => (
                 <tr key={u.id_usuario}>
-                  <td>#{u.id_usuario}</td>
-                  <td><strong>{u.nombre}</strong></td>
+                  <td><span className="code-pill">USR-{u.id_usuario}</span></td>
+                  <td>
+                    <div className="entity-cell">
+                      <span className="avatar-sm">{iniciales(u.nombre)}</span>
+                      <strong>{u.nombre}</strong>
+                    </div>
+                  </td>
                   <td>{u.correo}</td>
                   <td>
                     <select
+                      className="filter-control"
+                      style={{ padding: "6px 10px" }}
                       value={u.rol}
                       onChange={(e) => cambiarRol(u, e.target.value as RolUsuario)}
                       disabled={u.id_usuario === actual?.id_usuario}
-                      style={{ padding: "5px 9px", borderRadius: 6, border: "1px solid #cbd5e1" }}
                     >
                       <option value="ADMINISTRADOR">ADMINISTRADOR</option>
                       <option value="VENDEDOR">VENDEDOR</option>
-                      <option value="INVENTARIO">INVENTARIO</option>
+                      <option value="INVENTARIO">ENCARGADO DE INVENTARIO</option>
                     </select>
                   </td>
                   <td>{formatFecha(u.creado_en)}</td>

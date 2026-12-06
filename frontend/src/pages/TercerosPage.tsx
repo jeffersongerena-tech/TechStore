@@ -1,9 +1,18 @@
 import React, { useEffect, useState } from "react";
-import { Edit3, Plus, Power, Search } from "lucide-react";
+import { Building2, Edit3, Plus, Power, Search, UserCheck, Users } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
 import { api } from "../services/api";
 import type { Cliente, Proveedor } from "../types/api";
+
+function iniciales(nombre: string): string {
+  return nombre
+    .split(" ")
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((s) => s[0]?.toUpperCase() || "")
+    .join("");
+}
 
 export const TercerosPage: React.FC = () => {
   const { usuario } = useAuth();
@@ -63,13 +72,12 @@ export const TercerosPage: React.FC = () => {
 
   useEffect(() => {
     cargarProveedores();
-  }, [qProv, usuario?.rol]);
+  }, [qProv, puedeVerProveedores]);
 
   useEffect(() => {
     cargarClientes();
-  }, [qCli, usuario?.rol]);
+  }, [qCli, puedeVerClientes]);
 
-  // Proveedores CRUD
   const abrirNuevoProv = () => {
     setEditProv(null);
     setPrNombre("");
@@ -98,18 +106,14 @@ export const TercerosPage: React.FC = () => {
       setPrError("El nombre y el NIT/documento son obligatorios.");
       return;
     }
-    if (prCorreo.trim() && !prCorreo.includes("@")) {
-      setPrError("El formato del correo electrónico no es válido.");
-      return;
-    }
     try {
       if (editProv) {
         await api.actualizarProveedor(editProv.id_proveedor, {
           nombre: prNombre.trim(),
           documento: prDoc.trim(),
-          telefono: prTel,
-          correo: prCorreo,
-          direccion: prDir,
+          telefono: prTel.trim() || null,
+          correo: prCorreo.trim() || null,
+          direccion: prDir.trim() || null,
         });
         toast.success("Proveedor actualizado", prNombre);
       } else {
@@ -125,24 +129,20 @@ export const TercerosPage: React.FC = () => {
       setModalProv(false);
       cargarProveedores();
     } catch (err) {
-      toast.error("No se pudo guardar el proveedor", err instanceof Error ? err.message : "");
+      toast.error("No se pudo guardar proveedor", err instanceof Error ? err.message : "");
     }
   };
 
   const toggleActivoProv = async (p: Proveedor) => {
     try {
       await api.actualizarProveedor(p.id_proveedor, { activo: !p.activo });
-      toast.info(
-        p.activo ? "Proveedor desactivado" : "Proveedor activado",
-        `${p.nombre} (${p.documento})`
-      );
+      toast.info(p.activo ? "Proveedor desactivado" : "Proveedor reactivado", p.nombre);
       cargarProveedores();
     } catch (err) {
-      toast.error("Error al actualizar estado", err instanceof Error ? err.message : "");
+      toast.error("Error cambiando estado", err instanceof Error ? err.message : "");
     }
   };
 
-  // Clientes CRUD
   const abrirNuevoCli = () => {
     setEditCli(null);
     setClNombre("");
@@ -166,11 +166,7 @@ export const TercerosPage: React.FC = () => {
   const guardarCliente = async (e: React.FormEvent) => {
     e.preventDefault();
     if (clNombre.trim().length < 2 || clDoc.trim().length < 3) {
-      setClError("El nombre y el documento de identidad son obligatorios.");
-      return;
-    }
-    if (clCorreo.trim() && !clCorreo.includes("@")) {
-      setClError("El formato del correo electrónico no es válido.");
+      setClError("El nombre completo y el documento son obligatorios.");
       return;
     }
     try {
@@ -178,8 +174,8 @@ export const TercerosPage: React.FC = () => {
         await api.actualizarCliente(editCli.id_cliente, {
           nombre: clNombre.trim(),
           documento: clDoc.trim(),
-          telefono: clTel,
-          correo: clCorreo,
+          telefono: clTel.trim() || null,
+          correo: clCorreo.trim() || null,
         });
         toast.success("Cliente actualizado", clNombre);
       } else {
@@ -194,40 +190,84 @@ export const TercerosPage: React.FC = () => {
       setModalCli(false);
       cargarClientes();
     } catch (err) {
-      toast.error("No se pudo guardar el cliente", err instanceof Error ? err.message : "");
+      toast.error("No se pudo guardar cliente", err instanceof Error ? err.message : "");
     }
   };
 
   const toggleActivoCli = async (c: Cliente) => {
     try {
       await api.actualizarCliente(c.id_cliente, { activo: !c.activo });
-      toast.info(
-        c.activo ? "Cliente desactivado" : "Cliente activado",
-        `${c.nombre} (${c.documento})`
-      );
+      toast.info(c.activo ? "Cliente desactivado" : "Cliente reactivado", c.nombre);
       cargarClientes();
     } catch (err) {
-      toast.error("Error al actualizar estado", err instanceof Error ? err.message : "");
+      toast.error("Error cambiando estado", err instanceof Error ? err.message : "");
     }
   };
 
   return (
     <div>
-      <div className="card-header">
-        <div>
-          <h1 style={{ fontSize: 21, fontWeight: 800 }}>
-            {esAdmin
-              ? "Gestión de Proveedores y Clientes"
-              : puedeVerClientes
-              ? "Directorio de Clientes"
-              : "Directorio de Proveedores"}
-          </h1>
-          <p style={{ color: "#475569", fontSize: 13.5 }}>
-            {esAdmin
-              ? "Registra y actualiza la información comercial de proveedores y clientes."
-              : "Consulta y búsqueda habilitada según tu perfil de seguridad."}
-          </p>
+      <div className="module-hero">
+        <div className="module-hero-left">
+          <div className="module-hero-icon">
+            <Users size={26} />
+          </div>
+          <div>
+            <h1>
+              {esAdmin
+                ? "Directorio de Proveedores y Clientes"
+                : puedeVerClientes
+                ? "Directorio Comercial de Clientes"
+                : "Directorio de Proveedores Autorizados"}
+            </h1>
+            <p>
+              {esAdmin
+                ? "Gestiona los aliados de abastecimiento y la cartera de clientes para facturación comercial."
+                : "Consulta información de contacto e identificación fiscal según los permisos de tu rol."}
+            </p>
+          </div>
         </div>
+        {esAdmin && (
+          <div className="module-hero-actions">
+            <button type="button" className="btn btn-glass" onClick={abrirNuevoProv}>
+              <Building2 size={15} /> Nuevo Proveedor
+            </button>
+            <button type="button" className="btn btn-primary" onClick={abrirNuevoCli}>
+              <Plus size={16} /> Nuevo Cliente
+            </button>
+          </div>
+        )}
+      </div>
+
+      {/* KPIs */}
+      <div className="kpi-grid">
+        {puedeVerProveedores && (
+          <div className="kpi-card accent-blue">
+            <div>
+              <div className="kpi-label">Proveedores Registrados</div>
+              <div className="kpi-value">{proveedores.length}</div>
+              <div className="kpi-sub">
+                {proveedores.filter((p) => p.activo).length} activos para compras
+              </div>
+            </div>
+            <div className="kpi-icon icon-blue">
+              <Building2 size={23} />
+            </div>
+          </div>
+        )}
+        {puedeVerClientes && (
+          <div className="kpi-card accent-green">
+            <div>
+              <div className="kpi-label">Clientes en Cartera</div>
+              <div className="kpi-value">{clientes.length}</div>
+              <div className="kpi-sub">
+                {clientes.filter((c) => c.activo).length} habilitados para facturación
+              </div>
+            </div>
+            <div className="kpi-icon icon-green">
+              <UserCheck size={23} />
+            </div>
+          </div>
+        )}
       </div>
 
       {puedeVerProveedores && puedeVerClientes && (
@@ -237,14 +277,14 @@ export const TercerosPage: React.FC = () => {
             className={`tab-btn ${tab === "proveedores" ? "active" : ""}`}
             onClick={() => setTab("proveedores")}
           >
-            Proveedores ({proveedores.length})
+            <Building2 size={15} /> Proveedores ({proveedores.length})
           </button>
           <button
             type="button"
             className={`tab-btn ${tab === "clientes" ? "active" : ""}`}
             onClick={() => setTab("clientes")}
           >
-            Clientes ({clientes.length})
+            <Users size={15} /> Clientes ({clientes.length})
           </button>
         </div>
       )}
@@ -256,7 +296,7 @@ export const TercerosPage: React.FC = () => {
               <Search size={16} />
               <input
                 type="text"
-                placeholder="Buscar proveedor por NIT/documento o nombre..."
+                placeholder="Buscar proveedor por NIT o razón social..."
                 value={qProv}
                 onChange={(e) => setQProv(e.target.value)}
               />
@@ -273,7 +313,7 @@ export const TercerosPage: React.FC = () => {
               <thead>
                 <tr>
                   <th>NIT / Documento</th>
-                  <th>Razón Social / Nombre</th>
+                  <th>Razón Social</th>
                   <th>Teléfono</th>
                   <th>Correo</th>
                   <th>Dirección</th>
@@ -289,8 +329,13 @@ export const TercerosPage: React.FC = () => {
                 ) : (
                   proveedores.map((p) => (
                     <tr key={p.id_proveedor}>
-                      <td><strong>{p.documento}</strong></td>
-                      <td>{p.nombre}</td>
+                      <td><span className="code-pill">{p.documento}</span></td>
+                      <td>
+                        <div className="entity-cell">
+                          <span className="avatar-sm">{iniciales(p.nombre)}</span>
+                          <strong>{p.nombre}</strong>
+                        </div>
+                      </td>
                       <td>{p.telefono || "—"}</td>
                       <td>{p.correo || "—"}</td>
                       <td>{p.direccion || "—"}</td>
@@ -367,8 +412,13 @@ export const TercerosPage: React.FC = () => {
                 ) : (
                   clientes.map((c) => (
                     <tr key={c.id_cliente}>
-                      <td><strong>{c.documento}</strong></td>
-                      <td>{c.nombre}</td>
+                      <td><span className="code-pill">{c.documento}</span></td>
+                      <td>
+                        <div className="entity-cell">
+                          <span className="avatar-sm">{iniciales(c.nombre)}</span>
+                          <strong>{c.nombre}</strong>
+                        </div>
+                      </td>
                       <td>{c.telefono || "—"}</td>
                       <td>{c.correo || "—"}</td>
                       <td>
@@ -405,7 +455,6 @@ export const TercerosPage: React.FC = () => {
         </div>
       )}
 
-      {/* Modal Proveedor */}
       {modalProv && (
         <div className="modal-backdrop" onClick={() => setModalProv(false)}>
           <div className="modal-box" onClick={(e) => e.stopPropagation()}>
@@ -459,7 +508,6 @@ export const TercerosPage: React.FC = () => {
         </div>
       )}
 
-      {/* Modal Cliente */}
       {modalCli && (
         <div className="modal-backdrop" onClick={() => setModalCli(false)}>
           <div className="modal-box" onClick={(e) => e.stopPropagation()}>
